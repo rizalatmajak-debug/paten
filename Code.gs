@@ -8,11 +8,13 @@ const CFG = {
   SHEET_DATA: 'Data',
   SHEET_DESA: 'Daftar Desa',
   SHEET_SET: 'Pengaturan',
+  SHEET_PEMOHON: 'Pemohon',
   FOLDER_FOTO: 'PATEN - Foto Kegiatan',
   FOLDER_ARSIP: 'PATEN - Arsip Bulanan',
-  KOLOM: 23, // A sampai W
+  KOLOM: 25, // A sampai Y (7 kolom identitas + 9 layanan + 9 kolom lain)
   LAYANAN: ['Konsultasi', 'Informasi PTSL', 'Pengecekan Sertipikat', 'Peralihan Hak',
-            'Pemeliharaan Data', 'Pengaduan/Sengketa', 'Layanan Lainnya'],
+            'Pemeliharaan Data', 'Roya', 'Surat Keterangan Pendaftaran Tanah',
+            'Pengaduan/Sengketa', 'Layanan Lainnya'],
   MAKS_DESA: 400
 };
 
@@ -233,6 +235,7 @@ function onOpen() {
     .addItem('3. Atur kode petugas', 'aturKodePetugas')
     .addItem('Isi ulang daftar desa Humbang Hasundutan', 'isiDaftarDesa')
     .addItem('Perbaiki rumus Rekap Desa', 'perbaikiRekapDesa')
+    .addItem('Perbarui jenis layanan (Roya & SKPT)', 'perbaruiJenisLayanan')
     .addSeparator()
     .addItem('Tampilkan tautan aplikasi', 'tampilkanTautan')
     .addItem('Arsipkan sekarang', 'arsipBulanan')
@@ -243,6 +246,8 @@ function pasangSistem() {
   const ui = SpreadsheetApp.getUi();
   folder_(CFG.FOLDER_FOTO);
   folder_(CFG.FOLDER_ARSIP);
+  sheetPemohon_();
+  pastikanKolomLayanan_();
   const b5 = String(SpreadsheetApp.getActive().getSheetByName(CFG.SHEET_DESA).getRange('B5').getValue());
   if (!b5.trim() || b5.indexOf('[') === 0) isiDaftarDesa_();
   siapkanRekapDesa_();
@@ -293,13 +298,74 @@ function getReferensi() {
 
 /* ---------- Menyimpan laporan ---------- */
 
+/* Nomor kolom di tab Data (dimulai dari 1), mengikuti jumlah layanan. */
+function kolomData_(nama) {
+  const L = CFG.LAYANAN.length;
+  return { layananAwal: 8, berkas: 8 + L, pnbp: 9 + L }[nama];
+}
+function hurufKolom_(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+
+/* Menambah kolom Roya dan Surat Keterangan Pendaftaran Tanah ke tab Data serta baris di Rekap Layanan.
+   Aman dijalankan berkali-kali: hanya bekerja bila kolomnya belum ada. */
+function pastikanKolomLayanan_() {
+  const ss = SpreadsheetApp.getActive();
+  const sh = ss.getSheetByName(CFG.SHEET_DATA);
+  if (!sh || sh.getLastColumn() < 1) return false;
+  const kepala = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (v) { return String(v).trim(); });
+  if (kepala.indexOf('Roya') >= 0) return false;
+  const iPem = kepala.indexOf('Pemeliharaan Data');
+  if (iPem < 0) return false;
+  const setelah = iPem + 1;
+  sh.insertColumnsAfter(setelah, 2);
+  sh.getRange(1, setelah).copyTo(sh.getRange(1, setelah + 1, 1, 2), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+  sh.getRange(1, setelah + 1, 1, 2).setValues([['Roya', 'Surat Keterangan Pendaftaran Tanah']]);
+  const last = sh.getLastRow();
+  if (last >= 2) {
+    const nol = []; for (let i = 0; i < last - 1; i++) nol.push([0, 0]);
+    sh.getRange(2, setelah + 1, last - 1, 2).setValues(nol);
+  }
+  const rl = ss.getSheetByName('Rekap Layanan');
+  if (rl) {
+    const nama = rl.getRange(5, 1, 20, 1).getValues().map(function (r) { return String(r[0]).trim(); });
+    const iPeng = nama.indexOf('Pengaduan/Sengketa');
+    const iPel = nama.indexOf('Pemeliharaan Data');
+    if (iPeng > 0 && iPel >= 0 && nama.indexOf('Roya') < 0) {
+      const baris = 5 + iPeng;
+      rl.insertRowsBefore(baris, 2);
+      const sumber = 5 + iPel, lebar = rl.getLastColumn();
+      rl.getRange(sumber, 1, 1, lebar).copyTo(rl.getRange(baris, 1, 2, lebar));
+      rl.getRange(baris, 1, 2, 1).setValues([['Roya'], ['Surat Keterangan Pendaftaran Tanah']]);
+      const catatan = rl.createTextFinder('Nama jenis layanan di kolom A').findNext();
+      if (catatan) catatan.setValue('Nama jenis layanan di kolom A harus sama persis dengan judul kolom layanan di tab Data.');
+    }
+  }
+  SpreadsheetApp.flush();
+  return true;
+}
+
+function perbaruiJenisLayanan() {
+  const ubah = pastikanKolomLayanan_();
+  siapkanRekapDesa_();
+  SpreadsheetApp.getUi().alert(ubah ? 'Layanan Roya dan Surat Keterangan Pendaftaran Tanah sudah ditambahkan ke tab Data dan Rekap Layanan.'
+    : 'Jenis layanan sudah lengkap. Tidak ada yang perlu diubah.');
+}
+
+/* Laporan dari HP versi lama (7 layanan) diselaraskan ke 9 layanan: Roya dan SKPT diisi 0. */
+function selaraskanLayanan_(lap) {
+  if (lap && Array.isArray(lap.layanan) && lap.layanan.length === 7 && CFG.LAYANAN.length === 9) {
+    lap.layanan = lap.layanan.slice(0, 5).concat([0, 0], lap.layanan.slice(5));
+  }
+}
+
 function kirimLaporan(lap) {
+  selaraskanLayanan_(lap);
   const ref = getReferensi();
   const err = validasi_(lap, ref);
   if (err) return { ok: false, pesan: err };
 
   const cek = cekTabData_();
   if (cek) return { ok: false, pesan: cek };
+  pastikanKolomLayanan_();
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -326,8 +392,9 @@ function kirimLaporan(lap) {
 
     const p = lap.tanggal.split('-');
     const n = function (v) { return Math.max(0, Math.round(Number(v) || 0)); };
+    const waktu = new Date(), tglKunjungan = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
     const row = [
-      new Date(), new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])), lap.kecamatan, lap.desa, lap.petugas.trim(),
+      waktu, tglKunjungan, lap.kecamatan, lap.desa, lap.petugas.trim(),
       n(lap.wargaLk), n(lap.wargaPr)
     ].concat(lap.layanan.map(n)).concat([
       n(lap.berkas), n(lap.pnbp), (lap.temuan || '').trim(), (lap.tindakLanjut || '').trim(),
@@ -336,12 +403,13 @@ function kirimLaporan(lap) {
     ]);
     sh.getRange(last + 1, 1, 1, CFG.KOLOM).setValues([row]);
     sh.getRange(last + 1, 2).setNumberFormat('dd/mm/yyyy');
-    sh.getRange(last + 1, 16).setNumberFormat('"Rp"#,##0');
+    sh.getRange(last + 1, kolomData_('pnbp')).setNumberFormat('"Rp"#,##0');
+    const jmlPemohon = simpanPemohon_(lap, waktu, tglKunjungan);
 
     return { ok: true, ringkasan: {
       desa: lap.desa, tanggal: lap.tanggal, warga: n(lap.wargaLk) + n(lap.wargaPr),
       layanan: lap.layanan.reduce(function (a, b) { return a + n(b); }, 0),
-      berkas: n(lap.berkas), temuan: (lap.temuan || '').trim() ? lap.status : ''
+      berkas: n(lap.berkas), temuan: (lap.temuan || '').trim() ? lap.status : '', pemohon: jmlPemohon
     } };
   } finally {
     lock.releaseLock();
@@ -359,7 +427,61 @@ function validasi_(lap, ref) {
   if (String(lap.temuan || '').trim() && ref.status.indexOf(lap.status) < 0) return 'Pilih status tindak lanjut untuk temuan.';
   if (lap.kepuasan && !(Number(lap.kepuasan) >= 1 && Number(lap.kepuasan) <= 5)) return 'Nilai kepuasan harus 1 sampai 5.';
   if (lap.foto && lap.foto.data && lap.foto.data.length > 7000000) return 'Foto terlalu besar.';
+  if (lap.pemohon != null) {
+    if (!Array.isArray(lap.pemohon)) return 'Data pemohon tidak terbaca.';
+    if (lap.pemohon.length > 100) return 'Pemohon terlalu banyak dalam satu laporan (maksimal 100).';
+    for (let i = 0; i < lap.pemohon.length; i++) {
+      const p = lap.pemohon[i] || {}, no = 'Pemohon ' + (i + 1) + ': ';
+      if (!String(p.nama || '').trim()) return no + 'nama belum diisi.';
+      if (CFG.LAYANAN.indexOf(p.layanan) < 0) return no + 'jenis layanan belum dipilih.';
+      if (String(p.nik || '').trim() && !/^\d{16}$/.test(String(p.nik).trim())) return no + 'NIK harus 16 angka.';
+      if (String(p.hp || '').trim() && !/^[0-9+\- ]{8,20}$/.test(String(p.hp).trim())) return no + 'nomor HP belum benar.';
+      if (['nama', 'alamat', 'nib', 'ket'].some(function (k) { return String(p[k] || '').length > 300; })) return no + 'isian terlalu panjang.';
+    }
+  }
   return '';
+}
+
+/* Tab Pemohon: satu baris per pemohon, menyimpan seluruh identitas yang diisi petugas. */
+const KOLOM_PEMOHON = ['Waktu Kirim', 'Tanggal Kunjungan', 'Kecamatan', 'Desa', 'Petugas', 'No.', 'Nama Pemohon', 'NIK',
+  'No. HP / WA', 'Alamat', 'Jenis Layanan', 'Letak Tanah / NIB / No. Sertipikat', 'Keterangan'];
+
+function sheetPemohon_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(CFG.SHEET_PEMOHON);
+  if (sh) return sh;
+  const data = ss.getSheetByName(CFG.SHEET_DATA);
+  sh = ss.insertSheet(CFG.SHEET_PEMOHON, data ? data.getIndex() : ss.getNumSheets());
+  sh.getRange(1, 1, 1, KOLOM_PEMOHON.length).setValues([KOLOM_PEMOHON])
+    .setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#0F5E63').setWrap(true).setVerticalAlignment('middle');
+  sh.setFrozenRows(1);
+  sh.setRowHeight(1, 40);
+  [150, 110, 120, 150, 140, 45, 190, 150, 130, 200, 170, 200, 240].forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
+  sh.getRange('H:I').setNumberFormat('@');
+  sh.getRange('B:B').setNumberFormat('dd/mm/yyyy');
+  sh.getRange('A:A').setNumberFormat('dd/mm/yyyy hh:mm');
+  return sh;
+}
+
+function teksAman_(v) {
+  const t = String(v == null ? '' : v).trim();
+  return /^[=+\-@]/.test(t) ? "'" + t : t;
+}
+
+function simpanPemohon_(lap, waktu, tanggal) {
+  const daftar = Array.isArray(lap.pemohon) ? lap.pemohon : [];
+  if (!daftar.length) return 0;
+  const sh = sheetPemohon_();
+  const rows = daftar.map(function (p, i) {
+    return [waktu, tanggal, lap.kecamatan, lap.desa, teksAman_(lap.petugas), i + 1, teksAman_(p.nama), String(p.nik || '').trim(),
+      String(p.hp || '').trim(), teksAman_(p.alamat), p.layanan, teksAman_(p.nib), teksAman_(p.ket)];
+  });
+  const awal = sh.getLastRow() + 1;
+  sh.getRange(awal, 8, rows.length, 2).setNumberFormat('@');
+  sh.getRange(awal, 1, rows.length, KOLOM_PEMOHON.length).setValues(rows);
+  sh.getRange(awal, 2, rows.length, 1).setNumberFormat('dd/mm/yyyy');
+  sh.getRange(awal, 1, rows.length, 1).setNumberFormat('dd/mm/yyyy hh:mm');
+  return rows.length;
 }
 
 function cekTabData_() {
@@ -376,6 +498,7 @@ function cekTabData_() {
 /* ---------- Data untuk dashboard ---------- */
 
 function getDashboard(pin, bulan) {
+  try { pastikanKolomLayanan_(); } catch (e) {}
   const saved = PropertiesService.getScriptProperties().getProperty('DASHBOARD_PIN');
   if (saved && String(pin || '') !== saved) return { ok: false, perluPin: true };
 
@@ -383,14 +506,15 @@ function getDashboard(pin, bulan) {
   const tz = Session.getScriptTimeZone();
   const sh = ss.getSheetByName(CFG.SHEET_DATA);
   const last = sh.getLastRow();
+  const L = CFG.LAYANAN.length;
   const raw = last >= 2 ? sh.getRange(2, 1, last - 1, CFG.KOLOM).getValues() : [];
   const ref = getReferensi();
 
   const semua = raw.filter(function (r) { return r[1] instanceof Date && String(r[3]).trim(); }).map(function (r) {
     return {
       tgl: Utilities.formatDate(r[1], tz, 'yyyy-MM-dd'), kecamatan: String(r[2]).trim(), desa: String(r[3]).trim(),
-      lk: num_(r[5]), pr: num_(r[6]), layanan: r.slice(7, 14).map(num_), berkas: num_(r[14]), pnbp: num_(r[15]),
-      temuan: String(r[16]).trim(), tindak: String(r[17]).trim(), status: String(r[18]).trim(), kepuasan: num_(r[21])
+      lk: num_(r[5]), pr: num_(r[6]), layanan: r.slice(7, 7 + L).map(num_), berkas: num_(r[7 + L]), pnbp: num_(r[8 + L]),
+      temuan: String(r[9 + L]).trim(), tindak: String(r[10 + L]).trim(), status: String(r[11 + L]).trim(), kepuasan: num_(r[14 + L])
     };
   });
   const daftarBulan = semua.map(function (x) { return x.tgl.slice(0, 7); })
@@ -485,6 +609,7 @@ function siapkanRekapDesa_() {
   const n = ss.getSheetByName(CFG.SHEET_DESA).getRange(5, 2, CFG.MAKS_DESA, 1).getValues()
     .filter(function (r) { return String(r[0]).trim(); }).length;
   const top = 9, rows = [];
+  const kB = hurufKolom_(kolomData_('berkas')), kP = hurufKolom_(kolomData_('pnbp'));
   for (let i = 0; i < Math.max(n, 1); i++) {
     const r = top + i, s = 5 + i, k = 'Data!$C:$C' + S + '$A' + r + S + 'Data!$D:$D' + S + '$B' + r;
     const kosong = 'IF($B' + r + '=""' + S + '""' + S;
@@ -493,8 +618,8 @@ function siapkanRekapDesa_() {
       "=IF('Daftar Desa'!B" + s + '=""' + S + '""' + S + "'Daftar Desa'!B" + s + ')',
       '=' + kosong + 'COUNTIFS(' + k + '))',
       '=' + kosong + 'SUMIFS(Data!$F:$F' + S + k + ')+SUMIFS(Data!$G:$G' + S + k + '))',
-      '=' + kosong + 'SUMIFS(Data!$O:$O' + S + k + '))',
-      '=' + kosong + 'SUMIFS(Data!$P:$P' + S + k + '))',
+      '=' + kosong + 'SUMIFS(Data!$' + kB + ':$' + kB + S + k + '))',
+      '=' + kosong + 'SUMIFS(Data!$' + kP + ':$' + kP + S + k + '))',
       '=' + kosong + 'IF($C' + r + '=0' + S + '""' + S + 'MAXIFS(Data!$B:$B' + S + k + ')))',
       '=' + kosong + 'IF($C' + r + '=0' + S + '"Belum dikunjungi"' + S + '"Sudah dikunjungi"))'
     ]);

@@ -121,7 +121,7 @@ td.n,th.n{text-align:right}
 var $ = function (id) { return document.getElementById(id); };
 var PIN = '';
 var BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-var COLORS = ['#0F5E63','#F08A24','#2563EB','#7DD3FC','#94A3B8','#D97706','#CBD5E1'];
+var COLORS = ['#0F5E63','#F08A24','#2563EB','#7DD3FC','#94A3B8','#7C3AED','#C4B5FD','#D97706','#CBD5E1'];
 var fmt = function (n) { return Number(n || 0).toLocaleString('id-ID'); };
 var rp = function (n) { n = Number(n || 0); return n >= 1e9 ? 'Rp' + (Math.round(n / 1e7) / 100).toLocaleString('id-ID') + ' M' : n >= 1e6 ? 'Rp' + (Math.round(n / 1e4) / 100).toLocaleString('id-ID') + ' jt' : 'Rp' + fmt(n); };
 var pct = function (a, b) { return b ? (Math.round(a / b * 1000) / 10).toLocaleString('id-ID') + '%' : '0%'; };

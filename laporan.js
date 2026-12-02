@@ -2,7 +2,7 @@
    Memakai data terakhir yang tampil di dashboard (window.DATA_TERAKHIR). */
 (function () {
   var TEAL = '#0F5E63', OR = '#F08A24';
-  var PAL = [TEAL, OR, '#2F8F97', '#F4B26B', '#7FB7BB', '#B85F12', '#CBD5E1'];
+  var PAL = [TEAL, OR, '#2F8F97', '#F4B26B', '#7FB7BB', '#6D28D9', '#B4A0E8', '#B85F12', '#CBD5E1'];
   var STC = { Selesai: '#16A34A', Proses: '#F59E0B', Belum: '#DC2626' };
   var BLN_P = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   var BLN_S = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];

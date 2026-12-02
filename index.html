@@ -52,6 +52,13 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 .score button.on{background:#F08A24;border-color:#F08A24;color:#0F2E33}
 .dash{height:46px;border-radius:10px;border:1px dashed #94A3B8;background:#fff;color:#0F5E63;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;width:100%}
 .hint{font-size:12px;color:#64748B;font-weight:400}
+.pem{border:1px solid #E2E8F0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;background:#FAFBFC}
+.pem-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pem-h b{font-size:14px;color:#0F5E63}
+.lay-chip{display:inline-block;background:#FDEBD8;color:#7A3E06;font-size:12px;font-weight:700;border-radius:20px;padding:3px 10px;margin-left:6px}
+.hapus{border:0;background:none;color:#B91C1C;font-size:13px;font-weight:600;cursor:pointer;padding:6px}
+.tambah{height:46px;border-radius:12px;border:1.5px dashed #0F5E63;background:#fff;color:#0F5E63;font-weight:700;font-size:15px;cursor:pointer}
+.pem-sum{font-size:13px;color:#475569;line-height:1.5}
 .kantor{font-size:12.5px;color:#475569;line-height:1.55;display:flex;flex-direction:column;gap:4px}
 .kantor b{color:#0F5E63;font-size:13.5px}
 .kantor a{color:#0F5E63;font-weight:600;text-decoration:none}
@@ -134,6 +141,14 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
           <label class="f">Perkiraan PNBP (Rp)<input class="in num" type="number" inputmode="numeric" min="0" id="pnbp" value="0"></label>
         </div>
       </div>
+      <div class="card">
+        <div class="cap">IDENTITAS PEMOHON</div>
+        <div class="hint" style="font-size:13px">Catat warga yang mengajukan layanan. Nama dan jenis layanan wajib, isian lain boleh dikosongkan. Data ini hanya tersimpan di Google Sheet kantor.</div>
+        <div id="pemohonList" style="display:flex;flex-direction:column;gap:10px"></div>
+        <div class="pem-sum hidden" id="pemohonSum"></div>
+        <button class="tambah" type="button" id="tambahPemohon">+ Tambah pemohon</button>
+        <div id="err2" class="err hidden"></div>
+      </div>
     </main>
     <div class="foot"><button class="main-btn" type="button" id="lanjut2">Lanjut</button></div>
   </section>
@@ -191,7 +206,7 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 
 <script>
 var APP_URL = '';
-var REF = null, LAYANAN = [], state = { layanan: [], status: '', skor: 0, foto: null, paksa: false };
+var REF = null, LAYANAN = [], state = { layanan: [], status: '', skor: 0, foto: null, paksa: false, pemohon: [] };
 var $ = function (id) { return document.getElementById(id); };
 var store = {
   get: function (k, d) { try { var v = localStorage.getItem('paten_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -233,6 +248,67 @@ function renderLayanan() {
 }
 function totLay() { $('totalLayanan').textContent = state.layanan.reduce(function (a, b) { return a + b; }, 0); }
 
+var FIELD_PEMOHON = [
+  ['nama', 'Nama lengkap pemohon', 'text', 'Sesuai KTP'],
+  ['nik', 'NIK (16 digit)', 'tel', 'Boleh dikosongkan'],
+  ['hp', 'No. HP / WhatsApp', 'tel', '08…'],
+  ['alamat', 'Alamat (dusun / desa)', 'text', ''],
+  ['nib', 'Letak tanah / NIB / No. sertipikat', 'text', 'Boleh dikosongkan'],
+  ['ket', 'Keterangan / keperluan', 'text', 'Misalnya: tanya syarat balik nama']
+];
+function pemohonBaru() { return { nama: '', layanan: '', nik: '', hp: '', alamat: '', nib: '', ket: '' }; }
+function renderPemohon() {
+  var box = $('pemohonList'); box.innerHTML = '';
+  state.pemohon.forEach(function (p, i) {
+    var c = document.createElement('div'); c.className = 'pem';
+    var h = document.createElement('div'); h.className = 'pem-h';
+    var t = document.createElement('div'); var b = document.createElement('b'); b.textContent = 'Pemohon ' + (i + 1); t.appendChild(b);
+    var chip = document.createElement('span'); chip.className = 'lay-chip'; chip.textContent = p.layanan || 'Pilih layanan';
+    if (!p.layanan) { chip.style.background = '#F1F5F9'; chip.style.color = '#64748B'; }
+    t.appendChild(chip);
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'hapus'; del.textContent = 'Hapus';
+    del.setAttribute('aria-label', 'Hapus pemohon ' + (i + 1));
+    del.onclick = function () { state.pemohon.splice(i, 1); renderPemohon(); };
+    h.append(t, del); c.appendChild(h);
+    var lab = document.createElement('label'); lab.className = 'f'; lab.textContent = 'Jenis layanan';
+    var sel = document.createElement('select'); sel.className = 'in';
+    var o0 = document.createElement('option'); o0.value = ''; o0.textContent = '— Pilih jenis layanan —'; sel.appendChild(o0);
+    LAYANAN.forEach(function (l) { var o = document.createElement('option'); o.value = l; o.textContent = l; sel.appendChild(o); });
+    sel.value = p.layanan;
+    sel.onchange = function () { p.layanan = sel.value; chip.textContent = p.layanan || 'Pilih layanan'; chip.style.background = p.layanan ? '' : '#F1F5F9'; chip.style.color = p.layanan ? '' : '#64748B'; ringkasPemohon(); };
+    lab.appendChild(sel);
+    FIELD_PEMOHON.forEach(function (f, k) {
+      var l = document.createElement('label'); l.className = 'f'; l.textContent = f[1];
+      var inp = document.createElement('input'); inp.className = 'in'; inp.type = f[2]; inp.value = p[f[0]]; inp.placeholder = f[3]; inp.autocomplete = 'off';
+      if (f[0] === 'nik') { inp.inputMode = 'numeric'; inp.maxLength = 16; }
+      if (f[0] === 'hp') inp.inputMode = 'tel';
+      inp.oninput = function () { p[f[0]] = inp.value; };
+      l.appendChild(inp); c.appendChild(l);
+      if (k === 0) c.appendChild(lab);
+    });
+    box.appendChild(c);
+  });
+  ringkasPemohon();
+}
+function ringkasPemohon() {
+  var n = state.pemohon.length, el = $('pemohonSum');
+  if (!n) { el.classList.add('hidden'); return; }
+  var hit = {}; state.pemohon.forEach(function (p) { if (p.layanan) hit[p.layanan] = (hit[p.layanan] || 0) + 1; });
+  var rinci = Object.keys(hit).map(function (k) { return k + ' ' + hit[k]; }).join(' · ');
+  el.textContent = n + ' pemohon tercatat' + (rinci ? ': ' + rinci : '') + '.';
+  el.classList.remove('hidden');
+}
+function cek2() {
+  for (var i = 0; i < state.pemohon.length; i++) {
+    var p = state.pemohon[i], no = 'Pemohon ' + (i + 1) + ': ';
+    if (!p.nama.trim()) return no + 'isi nama lengkap.';
+    if (!p.layanan) return no + 'pilih jenis layanan.';
+    if (p.nik.trim() && !/^\d{16}$/.test(p.nik.trim())) return no + 'NIK harus 16 angka.';
+    if (p.hp.trim() && !/^[0-9+\- ]{8,20}$/.test(p.hp.trim())) return no + 'nomor HP belum benar.';
+  }
+  return '';
+}
+
 function renderStatus() {
   var box = $('status'); box.innerHTML = '';
   REF.status.forEach(function (s) {
@@ -259,7 +335,8 @@ function kumpulkan() {
     berkas: +$('berkas').value || 0, pnbp: +$('pnbp').value || 0,
     temuan: $('temuan').value.trim(), tindakLanjut: $('tindakLanjut').value.trim(), status: state.status,
     aparat: $('aparat').value.trim(), lokasi: $('lokasi').value.trim(), kepuasan: state.skor || '',
-    foto: state.foto, paksa: state.paksa
+    foto: state.foto, paksa: state.paksa,
+    pemohon: state.pemohon.map(function (p) { return { nama: p.nama.trim(), layanan: p.layanan, nik: p.nik.trim(), hp: p.hp.trim(), alamat: p.alamat.trim(), nib: p.nib.trim(), ket: p.ket.trim() }; })
   };
 }
 function salah(id, msg) { var e = $(id); e.textContent = msg; e.classList.toggle('hidden', !msg); if (msg) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -300,7 +377,7 @@ function selesai(s) {
   var head = document.createElement('div'); head.style.cssText = 'font-size:12px;font-weight:700;letter-spacing:1.5px;color:#FFC58F'; head.textContent = 'RINGKASAN';
   box.appendChild(head);
   [['Desa', s.desa], ['Tanggal', s.tanggal.split('-').reverse().join('/')], ['Warga terlayani', s.warga + ' orang'],
-   ['Layanan diberikan', s.layanan], ['Berkas diterima', s.berkas], ['Temuan', s.temuan || 'Tidak ada']].forEach(function (p) {
+   ['Layanan diberikan', s.layanan], ['Pemohon tercatat', (s.pemohon || 0) + ' orang'], ['Berkas diterima', s.berkas], ['Temuan', s.temuan || 'Tidak ada']].forEach(function (p) {
     var d = document.createElement('div'); var a = document.createElement('span'); a.textContent = p[0];
     var b = document.createElement('b'); b.textContent = p[1]; d.append(a, b); box.appendChild(d);
   });
@@ -310,9 +387,9 @@ function selesai(s) {
 function reset() {
   ['temuan', 'tindakLanjut', 'aparat', 'lokasi'].forEach(function (id) { $(id).value = ''; });
   ['wargaLk', 'wargaPr', 'berkas', 'pnbp'].forEach(function (id) { $(id).value = 0; });
-  state.layanan = LAYANAN.map(function () { return 0; }); state.status = ''; state.skor = 0; state.foto = null; state.paksa = false;
+  state.layanan = LAYANAN.map(function () { return 0; }); state.status = ''; state.skor = 0; state.foto = null; state.paksa = false; state.pemohon = [];
   $('thumb').classList.add('hidden'); $('ganda').classList.add('hidden'); salah('err1', ''); salah('err3', '');
-  totalWarga(); renderLayanan(); renderStatus(); renderSkor(); cekAntrean(); show(1);
+  totalWarga(); renderLayanan(); renderPemohon(); salah('err2', ''); renderStatus(); renderSkor(); cekAntrean(); show(1);
 }
 function cekAntrean() {
   var q = store.get('antrean', []);
@@ -349,14 +426,15 @@ function mulai(ref) {
   var kec = ref.desa.map(function (d) { return d.kecamatan; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
   opt($('kecamatan'), kec, store.get('kecamatan', '')); isiDesa();
   $('tanggal').value = hari(); $('petugas').value = store.get('petugas', '');
-  renderLayanan(); renderStatus(); renderSkor(); cekAntrean();
+  renderLayanan(); renderPemohon(); renderStatus(); renderSkor(); cekAntrean();
   $('loading').classList.add('hidden'); show(1);
 }
 
 $('kecamatan').onchange = function () { store.set('kecamatan', this.value); isiDesa(); };
 $('wargaLk').oninput = totalWarga; $('wargaPr').oninput = totalWarga;
 $('lanjut1').onclick = function () { var e = cek1(); salah('err1', e); if (!e) show(2); };
-$('lanjut2').onclick = function () { show(3); };
+$('lanjut2').onclick = function () { var e = cek2(); salah('err2', e); if (!e) show(3); };
+$('tambahPemohon').onclick = function () { state.pemohon.push(pemohonBaru()); renderPemohon(); var l = $('pemohonList').lastElementChild; if (l) { l.scrollIntoView({ behavior: 'smooth', block: 'center' }); var f = l.querySelector('input'); if (f) f.focus(); } };
 document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { show(+b.dataset.go); }; });
 $('kirim').onclick = function () { var e = cek3(); salah('err3', e); if (e) return; $('ganda').classList.add('hidden'); state.paksa = false; kirim(kumpulkan()); };
 $('kirimTetap').onclick = function () { state.paksa = true; $('ganda').classList.add('hidden'); kirim(kumpulkan()); };
