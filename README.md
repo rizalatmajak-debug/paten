@@ -10,7 +10,7 @@ Dalam bahasa Medan, *paten* berarti hebat, mantap, keren.
 ## Tautan
 
 - **Formulir petugas:** https://rizalatmajak-debug.github.io/paten/
-- **Dashboard pimpinan:** https://rizalatmajak-debug.github.io/paten/dashboard.html
+- **Dashboard pimpinan:** https://rizalatmajak-debug.github.io/paten/dashboard/
 
 Pasang di HP: buka tautan di Chrome, lalu **⋮ › Tambahkan ke layar utama** (iPhone: Safari › Bagikan › Tambahkan ke Layar Utama).
 Ikon oranye = formulir petugas, ikon teal = dashboard pimpinan.
@@ -28,7 +28,7 @@ Ikon oranye = formulir petugas, ikon teal = dashboard pimpinan.
 Konsultasi · Informasi PTSL · Pengecekan Sertipikat · Peralihan Hak · Pemeliharaan Data · Roya ·
 Surat Keterangan Pendaftaran Tanah · Pengaduan/Sengketa · Layanan Lainnya
 
-**Dashboard pimpinan (`dashboard.html`)**
+**Dashboard pimpinan (`dashboard/`)**
 - Angka utama, diagram layanan, warga, cakupan desa, status temuan, grafik per bulan, temuan yang belum selesai.
 - Nama desa disembunyikan, tampil jika tombol "Lihat" diketuk.
 - **Unduh PDF** (laporan A4 lewat jendela cetak) dan **Unduh Word** (.docx yang bisa diedit).
@@ -49,7 +49,7 @@ Repositori ini tidak berisi data laporan.
 | File | Fungsi |
 |---|---|
 | `index.html` | Formulir laporan petugas |
-| `dashboard.html` | Dashboard kinerja pimpinan |
+| `dashboard/index.html` | Dashboard kinerja pimpinan (alamat lama `dashboard.html` otomatis diarahkan ke sini) |
 | `api.js` | Penghubung ke Google Apps Script |
 | `laporan.js` | Pembuat laporan PDF dan Word dari dashboard |
 | `vendor/docx.umd.js` | Pustaka pembuat file Word (docx, lisensi MIT — lihat `vendor/docx-LICENSE.txt`) |

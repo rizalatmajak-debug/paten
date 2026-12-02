@@ -1,9 +1,9 @@
 {
-  "id": "./dashboard.html",
+  "id": "./dashboard/",
   "name": "Dashboard PATEN - Kantor Pertanahan Kab. Humbang Hasundutan",
   "short_name": "Dashboard PATEN",
   "description": "Dashboard kinerja PATEN untuk pimpinan Kantor Pertanahan Kabupaten Humbang Hasundutan",
-  "start_url": "./dashboard.html",
+  "start_url": "./dashboard/",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0F5E63",

@@ -32,7 +32,7 @@
   "shortcuts": [
     {
       "name": "Dashboard kinerja",
-      "url": "./dashboard.html",
+      "url": "./dashboard/",
       "icons": [
         {
           "src": "icons/icon-192.png",

@@ -454,7 +454,7 @@ $('ambilLokasi').onclick = function () {
     b.textContent = 'Lokasi terisi';
   }, function () { b.textContent = 'Lokasi diblokir, tempel tautan'; }, { enableHighAccuracy: true, timeout: 15000 });
 };
-$('keDashboard').href = 'dashboard.html';
+$('keDashboard').href = 'dashboard/';
 
 google.script.run.withSuccessHandler(mulai).withFailureHandler(function (e) {
   $('loading').textContent = 'Formulir gagal dimuat. Periksa sinyal lalu muat ulang halaman.';
