@@ -455,6 +455,10 @@ $('ambilLokasi').onclick = function () {
   }, function () { b.textContent = 'Lokasi diblokir, tempel tautan'; }, { enableHighAccuracy: true, timeout: 15000 });
 };
 $('keDashboard').href = 'dashboard/';
+if (((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) && /Android/i.test(navigator.userAgent)) {
+  var urlDash = location.origin + '/paten/dashboard/';
+  $('keDashboard').href = 'intent://' + urlDash.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(urlDash) + ';end';
+}
 
 google.script.run.withSuccessHandler(mulai).withFailureHandler(function (e) {
   $('loading').textContent = 'Formulir gagal dimuat. Periksa sinyal lalu muat ulang halaman.';

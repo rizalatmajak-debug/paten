@@ -1,6 +1,6 @@
 /* Menyimpan tampilan aplikasi di HP supaya tetap terbuka saat sinyal lemah.
    Data laporan tidak disimpan di sini; antrean laporan ada di localStorage. */
-var CACHE = 'paten-v9';
+var CACHE = 'paten-v10';
 var FILES = ['./', './index.html', './dashboard/', './dashboard.html', './api.js', './laporan.js', './manifest.json', './manifest-dashboard.json', './icons/dash-192.png', './icons/dash-512.png',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
